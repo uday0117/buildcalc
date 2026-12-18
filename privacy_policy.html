@@ -21,62 +21,38 @@
 </head>
 <body>
     <h1>Privacy Policy for BuildCalc</h1>
-    <p><strong>Last Updated: January 19, 2025</strong></p>
-    
+    <p><strong>Last Updated: December 18, 2026</strong></p>
+
     <h2>Introduction</h2>
-    <p>UK Solutions ("us", "we", or "our") operates the BuildCalc mobile application (the "Service").</p>
-    <p>This page informs you of our policies regarding the collection, use, and disclosure of personal data when you use our Service.</p>
-    
-    <h2>Information Collection and Use</h2>
-    <p><strong>We do not collect any personal information.</strong></p>
-    <p>BuildCalc is a construction calculator application that performs calculations locally on your device. We do not:</p>
+    <p>UK Solutions ("us", "we", or "our") operates the BuildCalc mobile application (the "Service"). This page informs you of our policies regarding data collection, local storage, third-party SDKs, and your privacy choices.</p>
+
+    <h2>Local Storage (Calculations, Floor Plans &amp; Projects)</h2>
+    <p>BuildCalc performs all construction calculations, 2D/3D floor planning, and project budgeting locally on your device using on-device storage (<code>SharedPreferences</code>). We do not require account registration and we do not upload your calculation inputs, floor plans, quotations, or project notes to our own servers.</p>
+
+    <h2>Third-Party Services &amp; Data Collected</h2>
+    <p>To keep BuildCalc free and reliable, the app integrates the following Google SDKs, which may automatically collect and process certain device, diagnostic, and usage information encrypted in transit (HTTPS/TLS):</p>
     <ul>
-        <li>Collect personal information</li>
-        <li>Track your usage</li>
-        <li>Store your calculation history on our servers</li>
-        <li>Transmit data to our servers</li>
-        <li>Use cookies or tracking technologies</li>
-        <li>Require account registration</li>
-        <li>Request any permissions beyond what's necessary for the app to function</li>
+        <li><strong>Google AdMob (Google Mobile Ads SDK):</strong> Displays banner and interstitial advertisements in release builds. AdMob may collect your device's Advertising ID (<code>AD_ID</code>), App Set ID, approximate location (derived from IP address), device metadata, and ad interaction events for advertising, frequency capping, and fraud prevention.</li>
+        <li><strong>Google Analytics for Firebase:</strong> Collects aggregated app usage events (such as screen views and feature interactions), Firebase App Instance ID, Firebase Installation ID, and device metadata to help us improve app features and performance.</li>
+        <li><strong>Firebase Crashlytics:</strong> Collects crash logs, stack traces, Crashlytics Installation UUID, and device state diagnostics when an unexpected error occurs so we can diagnose and fix stability issues.</li>
+        <li><strong>Google Play In-App Review &amp; In-App Update:</strong> Communicates with Google Play Store services on-device to check for app updates or display the native Play Store review prompt.</li>
     </ul>
-    
-    <h2>Data Storage</h2>
-    <p>All calculations and saved data are stored locally on your device using SharedPreferences. No calculation data is stored permanently on external servers or transmitted to any server. The app only stores your:</p>
+
+    <h2>Advertising Consent &amp; Your Choices</h2>
+    <p>Where required by law (including the EEA, UK, and Switzerland), BuildCalc uses Google's User Messaging Platform (UMP) to request your consent before initializing Google Mobile Ads. You can review or update your advertising consent preferences at any time via <strong>Settings &rarr; Privacy &amp; Ad Consent</strong> inside the app, or limit ad tracking / reset your Advertising ID in your Android or iOS device settings.</p>
+
+    <h2>Data Deletion</h2>
     <ul>
-        <li>Calculation history (locally on your device)</li>
-        <li>Saved calculations (locally on your device)</li>
-        <li>App preferences and settings (locally on your device)</li>
+        <li><strong>Local App Data:</strong> You can clear calculation history, saved bookmarks, floor plans, and projects inside the app, or delete all local data by clearing app storage or uninstalling BuildCalc.</li>
+        <li><strong>Third-Party SDK Data:</strong> Analytics and crash diagnostics are tied to pseudonymous app-instance or installation identifiers rather than user accounts. Resetting your Advertising ID or uninstalling the app stops further collection from that installation.</li>
     </ul>
-    
-    <h2>Third-Party Services</h2>
-    <p>BuildCalc uses minimal third-party services:</p>
-    <ul>
-        <li><strong>Google Play Services:</strong> Required for app distribution. Google Play's privacy policy applies.</li>
-        <li><strong>Flutter Framework:</strong> Open-source UI framework by Google.</li>
-    </ul>
-    <p>These services do not collect information used to identify you.</p>
-    
-    <h2>Permissions</h2>
-    <p>BuildCalc requires minimal permissions:</p>
-    <ul>
-        <li><strong>Internet:</strong> Only used to open external links (Privacy Policy, Terms & Conditions) in a browser.</li>
-        <li><strong>Storage:</strong> To save your calculations and history locally on your device.</li>
-    </ul>
-    
+
     <h2>Children's Privacy</h2>
     <p>Our Service does not address anyone under the age of 13. We do not knowingly collect personally identifiable information from children under 13.</p>
-    
-    <h2>Data Deletion</h2>
-    <p>Since all data is stored locally on your device, you can delete your data at any time by:</p>
-    <ul>
-        <li>Clearing calculation history within the app</li>
-        <li>Uninstalling the app (removes all locally stored data)</li>
-        <li>Clearing app data from your device settings</li>
-    </ul>
-    
+
     <h2>Changes to This Privacy Policy</h2>
-    <p>We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last Updated" date.</p>
-    
+    <p>We may update our Privacy Policy from time to time. Any changes will be posted on this page with an updated "Last Updated" date.</p>
+
     <h2>Contact Us</h2>
     <div class="contact">
         <p>If you have any questions about this Privacy Policy, please contact us:</p>
@@ -86,9 +62,9 @@
             <li><strong>Location:</strong> Bangalore, Karnataka, India</li>
         </ul>
     </div>
-    
+
     <div class="summary">
-        <strong>Summary:</strong> BuildCalc respects your privacy. We don't collect, store, or share any of your personal data. Your calculations and preferences stay on your device.
+        <strong>Summary:</strong> Your calculations, floor plans, and projects stay locally on your device. BuildCalc uses Google AdMob, Firebase Analytics, and Firebase Crashlytics for ads, usage analytics, and crash diagnostics, with consent controls where required.
     </div>
 </body>
 </html>

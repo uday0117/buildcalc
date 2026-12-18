@@ -4,6 +4,7 @@ import '../../models/plan/plan_editor_controller.dart';
 import '../../models/plan/plan_models.dart';
 import '../../models/plan/plan_templates.dart';
 import '../../models/plan/plan_unit.dart';
+import '../../services/analytics_service.dart';
 import '../../services/plan_storage_service.dart';
 import '../../widgets/plan/opening_edit_dialog.dart';
 import '../../widgets/plan/plan_export_dialog.dart';
@@ -12,6 +13,7 @@ import '../../widgets/plan/plan_summary_bar.dart';
 import '../../widgets/plan/plot_setup_dialog.dart';
 import '../../widgets/plan/room_edit_dialog.dart';
 import '../../widgets/plan/room_list_sheet.dart';
+import '../../theme/app_theme.dart';
 import 'plan_3d_view_screen.dart';
 import 'plan_elevation_screen.dart';
 import 'plan_material_estimate_screen.dart';
@@ -36,6 +38,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsService.logEvent('floor_plan_opened');
     final plan =
         widget.initialPlan ??
         PlanTemplates.createPlan(
@@ -568,17 +571,25 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     required bool isDark,
   }) {
     return Material(
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-      shape: const CircleBorder(),
-      elevation: 2,
+      color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+      shape: CircleBorder(
+        side: BorderSide(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
+      ),
+      elevation: 1,
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onPressed,
         child: Tooltip(
           message: tooltip,
           child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Icon(icon, size: 20, color: const Color(0xFF1E3A5F)),
+            padding: const EdgeInsets.all(9),
+            child: Icon(
+              icon,
+              size: 20,
+              color: isDark ? Colors.white : AppColors.primary,
+            ),
           ),
         ),
       ),

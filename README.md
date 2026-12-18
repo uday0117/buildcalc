@@ -213,6 +213,7 @@ buildcalc/
 │   │       └── saved_plans_screen.dart # User saved floor plans
 │   ├── services/
 │   │   ├── ad_service.dart      # Google Mobile Ads (Banner, Interstitial)
+│   │   ├── analytics_service.dart # Firebase Analytics & Crashlytics wrapper
 │   │   ├── app_settings_service.dart # Theme & locale SharedPreferences cache
 │   │   ├── storage_service.dart # Calculation history & bookmark persistence
 │   │   ├── plan_storage_service.dart # Plan file I/O & persistence
@@ -221,8 +222,8 @@ buildcalc/
 │   │   ├── plan_material_estimator.dart # BOQ computation engine from plan
 │   │   ├── plan_3d_builder.dart # 2D-to-3D polygon translation engine
 │   │   ├── elevation_builder.dart # Architectural elevation geometry builder
-│   │   ├── review_service.dart  # In-app Google Play review prompt
-│   │   └── update_service.dart  # Remote version check service
+│   │   ├── review_service.dart  # Cooldown-based Google Play in-app review prompt
+│   │   └── update_service.dart  # Google Play In-App Updates integration
 │   └── widgets/
 │       ├── ad_banner.dart       # Smart banner AdMob widget
 │       ├── calculator_card.dart # Responsive grid card widget
@@ -255,7 +256,10 @@ buildcalc/
 | **`share_plus`** (`^7.2.1`) | Native cross-platform sharing intent |
 | **`google_mobile_ads`** (`^9.2.0`) | AdMob banner and interstitial advertising integration |
 | **`firebase_core`** (`^2.27.0`) | Firebase initialization & infrastructure |
+| **`firebase_analytics`** (`^10.8.9`) | Screen view and event analytics tracking |
+| **`firebase_crashlytics`** (`^3.4.18`) | Automatic Flutter & platform crash reporting |
 | **`in_app_review`** (`^2.0.9`) | Google Play in-app store ratings and reviews |
+| **`in_app_update`** (`^4.2.5`) | Native Google Play flexible/immediate in-app updates |
 | **`intl`** (`^0.20.2`) | Number formatting, currency, and date/time formatting |
 | **`url_launcher`** (`^6.2.5`) | Web links for external documents and privacy policies |
 | **`flutter_localizations`** | Official Flutter multi-locale delegate support |

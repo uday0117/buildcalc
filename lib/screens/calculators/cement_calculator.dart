@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/calculation.dart';
@@ -7,6 +8,7 @@ import '../../services/review_service.dart';
 import '../../services/storage_service.dart';
 import '../../widgets/ad_banner.dart';
 import '../../widgets/calculator_header.dart';
+import '../../widgets/formula_info_card.dart';
 import '../../widgets/input_field.dart';
 import '../../widgets/result_card.dart';
 
@@ -26,13 +28,24 @@ class _CementCalculatorState extends State<CementCalculator> {
   double _sandCubicMeters = 0;
   double _volume = 0;
   bool _hasCalculated = false;
+  String? _lengthError;
+  String? _widthError;
+  String? _thicknessError;
 
   void _calculate() {
-    final length = double.tryParse(_lengthController.text) ?? 0;
-    final width = double.tryParse(_widthController.text) ?? 0;
-    final thickness = double.tryParse(_thicknessController.text) ?? 0;
+    final length = double.tryParse(_lengthController.text.trim()) ?? 0;
+    final width = double.tryParse(_widthController.text.trim()) ?? 0;
+    final thickness = double.tryParse(_thicknessController.text.trim()) ?? 0;
+
+    setState(() {
+      _lengthError = length <= 0 ? 'Enter a valid length > 0' : null;
+      _widthError = width <= 0 ? 'Enter a valid width > 0' : null;
+      _thicknessError = thickness <= 0 ? 'Enter thickness in mm > 0' : null;
+    });
 
     if (length > 0 && width > 0 && thickness > 0) {
+      HapticFeedback.lightImpact();
+      FocusScope.of(context).unfocus();
       // Convert thickness from mm to m
       final thicknessInMeters = thickness / 1000;
 
@@ -60,10 +73,6 @@ class _CementCalculatorState extends State<CementCalculator> {
       _saveToHistory();
       AdService.showInterstitialAfterCalculation();
       ReviewService.checkAndPromptReview();
-    } else {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please enter all values')));
     }
   }
 
@@ -138,7 +147,8 @@ class _CementCalculatorState extends State<CementCalculator> {
               icon: Icons.architecture_rounded,
               iconColor: Color(0xFF795548),
               title: 'Cement & Sand Mix',
-              description: 'Calculate cement bags and sand volume for concrete & mortar',
+              description:
+                  'Calculate cement bags and sand volume for concrete & mortar',
               formulaHint: 'Standard 1:6 ratio • Dry factor 1.54',
             ),
             const SizedBox(height: 20),
@@ -148,6 +158,7 @@ class _CementCalculatorState extends State<CementCalculator> {
               hint: 'Enter length',
               controller: _lengthController,
               suffix: 'm',
+              errorText: _lengthError,
               prefixIcon: Icons.straighten_rounded,
             ),
             const SizedBox(height: 14),
@@ -157,6 +168,7 @@ class _CementCalculatorState extends State<CementCalculator> {
               hint: 'Enter width',
               controller: _widthController,
               suffix: 'm',
+              errorText: _widthError,
               prefixIcon: Icons.square_foot_rounded,
             ),
             const SizedBox(height: 14),
@@ -166,6 +178,7 @@ class _CementCalculatorState extends State<CementCalculator> {
               hint: 'Enter thickness',
               controller: _thicknessController,
               suffix: 'mm',
+              errorText: _thicknessError,
               prefixIcon: Icons.layers_rounded,
             ),
             const SizedBox(height: 22),
@@ -220,15 +233,20 @@ class _CementCalculatorState extends State<CementCalculator> {
                   ),
                 ],
               ),
+              const FormulaInfoCard(
+                formula: 'Dry Volume = L × W × (T / 1000) × 1.54',
+                assumptions: [
+                  'Uses 1:6 cement-to-sand mix ratio (total parts = 7).',
+                  'Dry volume multiplier 1.54 accounts for void spaces.',
+                  '1 standard 50 kg cement bag = 0.0347 m³.',
+                ],
+              ),
             ],
           ],
         ),
       ),
       bottomNavigationBar: _hasCalculated
-          ? const SafeArea(
-              top: false,
-              child: AppBannerAd(),
-            )
+          ? const SafeArea(top: false, child: AppBannerAd())
           : null,
     );
   }

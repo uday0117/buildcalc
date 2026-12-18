@@ -25,7 +25,9 @@ class _AppBannerAdState extends State<AppBannerAd> {
   @override
   void initState() {
     super.initState();
-    _loadAd();
+    if (AdService.adsEnabled) {
+      _loadAd();
+    }
   }
 
   void _loadAd() {
@@ -58,6 +60,9 @@ class _AppBannerAdState extends State<AppBannerAd> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AdService.adsEnabled) {
+      return const SizedBox.shrink();
+    }
     // Hide banner ad when soft keyboard is open to avoid obstructing inputs
     if (MediaQuery.of(context).viewInsets.bottom > 0) {
       return const SizedBox.shrink();

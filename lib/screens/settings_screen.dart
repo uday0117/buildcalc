@@ -5,7 +5,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_localizations.dart';
 import '../app_settings.dart';
+import '../services/ad_service.dart';
 import '../services/review_service.dart';
+import '../services/update_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/buildcalc_logo.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -24,12 +28,20 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  String _version = '';
+  String _version = '1.0.3';
+  bool _privacyOptionsRequired = false;
 
   @override
   void initState() {
     super.initState();
     _loadPackageInfo();
+    _checkPrivacyOptions();
+  }
+
+  Future<void> _checkPrivacyOptions() async {
+    final required = await AdService.isPrivacyOptionsRequired();
+    if (!mounted) return;
+    setState(() => _privacyOptionsRequired = required);
   }
 
   Future<void> _loadPackageInfo() async {
@@ -38,8 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       setState(() => _version = '${info.version}+${info.buildNumber}');
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _version = '1.0.0');
+      // Keep default
     }
   }
 
@@ -56,8 +67,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _shareApp() async {
     await Share.share(
-      'Check out BuildCalc - Your construction calculator app!\n\n'
-      'Calculate cement, bricks, sand, paint, steel, tiles and more.\n\n'
+      'Check out BuildCalc - Construction Calculator & 2D/3D Floor Planner!\n\n'
       'Download now: https://play.google.com/store/apps/details?id=com.uksolutions.buildcalc',
       subject: 'BuildCalc - Construction Calculator',
     );
@@ -80,7 +90,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : mode == ThemeMode.light
                   ? AppLocalizations.translate(context, 'light')
                   : AppLocalizations.translate(context, 'dark');
-
               final isSelected = widget.settings.themeMode == mode;
 
               return ListTile(
@@ -89,9 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   isSelected
                       ? Icons.check_circle_rounded
                       : Icons.circle_outlined,
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.primary
-                      : Colors.grey,
+                  color: isSelected ? AppColors.accent : Colors.grey,
                 ),
                 title: Text(label),
                 onTap: () {
@@ -116,15 +123,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             final activeLocale = widget.settings.locale;
             final isSystem = activeLocale == null;
             final deviceLanguage = Localizations.localeOf(context).languageCode;
-            final deviceLangName = AppLocalizations.getNativeName(deviceLanguage);
+            final deviceLangName = AppLocalizations.getNativeName(
+              deviceLanguage,
+            );
 
-            final filteredLanguages = AppLocalizations.supportedLanguages.where((l) {
-              if (query.trim().isEmpty) return true;
-              final q = query.toLowerCase().trim();
-              return l.nativeName.toLowerCase().contains(q) ||
-                  l.englishName.toLowerCase().contains(q) ||
-                  l.code.toLowerCase().contains(q);
-            }).toList();
+            final filteredLanguages = AppLocalizations.supportedLanguages.where(
+              (l) {
+                if (query.trim().isEmpty) return true;
+                final q = query.toLowerCase().trim();
+                return l.nativeName.toLowerCase().contains(q) ||
+                    l.englishName.toLowerCase().contains(q) ||
+                    l.code.toLowerCase().contains(q);
+              },
+            ).toList();
 
             return AlertDialog(
               title: Text(AppLocalizations.translate(context, 'language')),
@@ -136,20 +147,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
                       child: TextField(
                         decoration: InputDecoration(
-                          hintText: AppLocalizations.translate(context, 'searchCalculators'),
+                          hintText: AppLocalizations.translate(
+                            context,
+                            'searchCalculators',
+                          ),
                           prefixIcon: const Icon(Icons.search, size: 20),
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        onChanged: (val) {
-                          setDialogState(() => query = val);
-                        },
+                        onChanged: (val) => setDialogState(() => query = val),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -164,14 +182,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ? Icons.check_circle_rounded
                                     : Icons.circle_outlined,
                                 color: isSystem
-                                    ? Theme.of(context).colorScheme.primary
+                                    ? AppColors.accent
                                     : Colors.grey,
                               ),
-                              title: Row(
-                                children: [
-                                  const Text('🌐 '),
-                                  Text(AppLocalizations.translate(context, 'systemDefault')),
-                                ],
+                              title: Text(
+                                AppLocalizations.translate(
+                                  context,
+                                  'systemDefault',
+                                ),
                               ),
                               subtitle: Text(
                                 '${AppLocalizations.translate(context, 'followSystem')} ($deviceLangName)',
@@ -185,14 +203,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             const Divider(height: 1),
                           ],
                           ...filteredLanguages.map((lang) {
-                            final isSelected = !isSystem && activeLocale.languageCode == lang.code;
+                            final isSelected =
+                                !isSystem &&
+                                activeLocale.languageCode == lang.code;
                             return ListTile(
                               leading: Icon(
                                 isSelected
                                     ? Icons.check_circle_rounded
                                     : Icons.circle_outlined,
                                 color: isSelected
-                                    ? Theme.of(context).colorScheme.primary
+                                    ? AppColors.accent
                                     : Colors.grey,
                               ),
                               title: Text(lang.nativeName),
@@ -228,186 +248,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: isDark
-                  ? const LinearGradient(
-                      colors: [Color(0xFF111827), Color(0xFF0F172A)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
-                  : const LinearGradient(
-                      colors: [Color(0xFF1E3A5F), Color(0xFF2C5F8D)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-            ),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 42,
-                      backgroundColor: Colors.white.withValues(alpha: 0.15),
-                      child: const Icon(
-                        Icons.business_center_rounded,
-                        size: 48,
-                        color: Color(0xFFFFA726),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      AppLocalizations.translate(context, 'appName'),
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      AppLocalizations.translate(context, 'tagline'),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-              child: Column(
-                children: [
-                  _buildSettingsSection(
-                    context,
-                    children: [
-                      _buildSettingsTile(
-                        context,
-                        icon: Icons.palette_rounded,
-                        title: AppLocalizations.translate(context, 'theme'),
-                        subtitle: _themeLabel(
-                          context,
-                          widget.settings.themeMode,
-                        ),
-                        onTap: _showThemeDialog,
-                      ),
-                      const Divider(height: 1, indent: 72),
-                      _buildSettingsTile(
-                        context,
-                        icon: Icons.language_rounded,
-                        title: AppLocalizations.translate(context, 'language'),
-                        subtitle: widget.settings.locale == null
-                            ? '${AppLocalizations.translate(context, 'systemDefault')} (${AppLocalizations.getNativeName(Localizations.localeOf(context).languageCode)})'
-                            : AppLocalizations.getNativeName(
-                                widget.settings.locale!.languageCode,
-                              ),
-                        onTap: _showLanguageDialog,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildSettingsSection(
-                    context,
-                    children: [
-                      _buildSettingsTile(
-                        context,
-                        icon: Icons.info_outline_rounded,
-                        title: AppLocalizations.translate(context, 'about'),
-                        onTap: () {
-                          showAboutDialog(
-                            context: context,
-                            applicationName: AppLocalizations.translate(
-                              context,
-                              'appName',
-                            ),
-                            applicationVersion: _version,
-                            applicationIcon: const Icon(
-                              Icons.business_center_rounded,
-                              size: 50,
-                              color: Color(0xFFFFA726),
-                            ),
-                            children: const [
-                              Text(
-                                'Your construction calculator app for cement, bricks, sand, and more.',
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      const Divider(height: 1, indent: 72),
-                      _buildSettingsTile(
-                        context,
-                        icon: Icons.privacy_tip_outlined,
-                        title: AppLocalizations.translate(context, 'privacy'),
-                        onTap: () => _openUrl(
-                          'https://uday0117.github.io/buildcalc/privacy_policy.html',
-                        ),
-                      ),
-                      const Divider(height: 1, indent: 72),
-                      _buildSettingsTile(
-                        context,
-                        icon: Icons.description_outlined,
-                        title: AppLocalizations.translate(context, 'terms'),
-                        onTap: () => _openUrl(
-                          'https://uday0117.github.io/buildcalc/terms_and_conditions.html',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildSettingsSection(
-                    context,
-                    children: [
-                      _buildSettingsTile(
-                        context,
-                        icon: Icons.share_rounded,
-                        title: AppLocalizations.translate(context, 'share'),
-                        onTap: _shareApp,
-                      ),
-                      const Divider(height: 1, indent: 72),
-                      _buildSettingsTile(
-                        context,
-                        icon: Icons.star_rounded,
-                        title: AppLocalizations.translate(context, 'rateUs'),
-                        subtitle: AppLocalizations.translate(
-                          context,
-                          'appRating',
-                        ),
-                        onTap: () => ReviewService.requestReview(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 28),
-                  Center(
-                    child: Text(
-                      AppLocalizations.translate(context, 'madeBy'),
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: Colors.grey),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   String _themeLabel(BuildContext context, ThemeMode mode) {
     switch (mode) {
       case ThemeMode.dark:
@@ -419,54 +259,250 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Widget _buildSettingsSection(
-    BuildContext context, {
-    required List<Widget> children,
-  }) {
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textMuted = isDark
+        ? AppColors.textMutedLight
+        : AppColors.textMutedDark;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF111827) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black12,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+    final currentLangLabel = widget.settings.locale == null
+        ? '${AppLocalizations.translate(context, 'systemDefault')} (${AppLocalizations.getNativeName(Localizations.localeOf(context).languageCode)})'
+        : AppLocalizations.getNativeName(widget.settings.locale!.languageCode);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AppLocalizations.translate(context, 'settings')),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          _SectionLabel('Appearance', textMuted),
+          _SettingsCard(
+            surface: surface,
+            borderColor: borderColor,
+            children: [
+              _SettingsTile(
+                icon: Icons.palette_outlined,
+                title: AppLocalizations.translate(context, 'theme'),
+                subtitle: _themeLabel(context, widget.settings.themeMode),
+                onTap: _showThemeDialog,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          _SectionLabel('Preferences', textMuted),
+          _SettingsCard(
+            surface: surface,
+            borderColor: borderColor,
+            children: [
+              _SettingsTile(
+                icon: Icons.language_rounded,
+                title: AppLocalizations.translate(context, 'language'),
+                subtitle: currentLangLabel,
+                onTap: _showLanguageDialog,
+              ),
+              Divider(height: 1, indent: 56, color: borderColor),
+              _SettingsTile(
+                icon: Icons.straighten_rounded,
+                title: 'Measurement Units',
+                subtitle: 'Selectable per calculator (Metric & Imperial)',
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Each calculator & floor plan supports Metric and Imperial unit switching directly.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          _SectionLabel('App', textMuted),
+          _SettingsCard(
+            surface: surface,
+            borderColor: borderColor,
+            children: [
+              _SettingsTile(
+                icon: Icons.info_outline_rounded,
+                title: AppLocalizations.translate(context, 'about'),
+                subtitle: 'Version $_version',
+                onTap: () {
+                  showAboutDialog(
+                    context: context,
+                    applicationName: AppLocalizations.translate(
+                      context,
+                      'appName',
+                    ),
+                    applicationVersion: _version,
+                    applicationIcon: BuildCalcLogo(
+                      size: 44,
+                      darkSurface: isDark,
+                    ),
+                    children: const [
+                      Text(
+                        'Professional construction calculator, 2D/3D floor planner, and material estimator.',
+                      ),
+                    ],
+                  );
+                },
+              ),
+              Divider(height: 1, indent: 56, color: borderColor),
+              _SettingsTile(
+                icon: Icons.share_outlined,
+                title: AppLocalizations.translate(context, 'share'),
+                onTap: _shareApp,
+              ),
+              Divider(height: 1, indent: 56, color: borderColor),
+              _SettingsTile(
+                icon: Icons.star_outline_rounded,
+                title: AppLocalizations.translate(context, 'rateUs'),
+                subtitle: AppLocalizations.translate(context, 'appRating'),
+                onTap: () => ReviewService.requestReview(),
+              ),
+              Divider(height: 1, indent: 56, color: borderColor),
+              _SettingsTile(
+                icon: Icons.system_update_outlined,
+                title: 'Check for Updates',
+                onTap: () => UpdateService.checkForUpdate(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          _SectionLabel('Legal & Support', textMuted),
+          _SettingsCard(
+            surface: surface,
+            borderColor: borderColor,
+            children: [
+              _SettingsTile(
+                icon: Icons.privacy_tip_outlined,
+                title: AppLocalizations.translate(context, 'privacy'),
+                onTap: () => _openUrl(
+                  'https://uday0117.github.io/buildcalc/privacy_policy.html',
+                ),
+              ),
+              Divider(height: 1, indent: 56, color: borderColor),
+              if (_privacyOptionsRequired) ...[
+                _SettingsTile(
+                  icon: Icons.privacy_tip_rounded,
+                  title: 'Privacy & Ad Consent',
+                  subtitle: 'Manage personalized advertising preferences',
+                  onTap: () => AdService.showPrivacyOptionsForm(),
+                ),
+                Divider(height: 1, indent: 56, color: borderColor),
+              ],
+              _SettingsTile(
+                icon: Icons.description_outlined,
+                title: AppLocalizations.translate(context, 'terms'),
+                onTap: () => _openUrl(
+                  'https://uday0117.github.io/buildcalc/terms_and_conditions.html',
+                ),
+              ),
+              Divider(height: 1, indent: 56, color: borderColor),
+              _SettingsTile(
+                icon: Icons.mail_outline_rounded,
+                title: 'Contact Support & Feedback',
+                onTap: () => _openUrl(
+                  'mailto:support@uksolutions.in?subject=BuildCalc%20Feedback%20(v$_version)',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Center(
+            child: Text(
+              'BuildCalc v$_version • ${AppLocalizations.translate(context, 'madeBy')}',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: textMuted),
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  final Color color;
+
+  const _SectionLabel(this.text, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.9,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  final Color surface;
+  final Color borderColor;
+  final List<Widget> children;
+
+  const _SettingsCard({
+    required this.surface,
+    required this.borderColor,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
       ),
       child: Column(children: children),
     );
   }
+}
 
-  Widget _buildSettingsTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    Widget? trailing,
-    VoidCallback? onTap,
-  }) {
+class _SettingsTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: const Color(0xFFFFA726)),
-      title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      leading: Icon(icon, color: AppColors.accent, size: 22),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
       subtitle: subtitle != null
-          ? Text(
-              subtitle,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: Colors.grey),
-            )
+          ? Text(subtitle!, style: const TextStyle(fontSize: 12))
           : null,
-      trailing: trailing ?? const Icon(Icons.chevron_right_rounded, size: 20),
+      trailing: const Icon(Icons.chevron_right_rounded, size: 20),
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
     );
   }
 }

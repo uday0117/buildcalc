@@ -52,6 +52,15 @@ class StorageService {
     return jsonList.map((json) => Calculation.fromJson(json)).toList();
   }
 
+  // Remove single calculation from history
+  static Future<void> removeFromHistory(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final history = await getHistory();
+    history.removeWhere((c) => c.id == id);
+    final jsonList = history.map((c) => c.toJson()).toList();
+    await prefs.setString(_historyKey, json.encode(jsonList));
+  }
+
   // Save calculation to saved
   static Future<void> saveCalculation(Calculation calculation) async {
     final prefs = await SharedPreferences.getInstance();

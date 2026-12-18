@@ -4,6 +4,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'review_service.dart';
+
 /// Result status of a file export, share, or save operation.
 class ExportActionResult {
   final bool isSuccess;
@@ -50,8 +52,10 @@ class PlanShareService {
       final shareResult = await Share.shareXFiles(
         [XFile(tempFile.path, mimeType: mimeType, name: safeName)],
         subject: subject,
-        text: text,
+        text: text ??
+            'Generated with BuildCalc — Construction Calculator & Floor Plan App\n${ReviewService.playStoreUrl}',
       );
+      ReviewService.checkAndPromptReview(highValue: true);
 
       return ExportActionResult.success(
         filePath: tempFile.path,

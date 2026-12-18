@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'animations.dart';
 
 class CalculatorCard extends StatelessWidget {
   final IconData icon;
@@ -33,11 +34,12 @@ class CalculatorCard extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.08)
         : const Color(0xFFE2E8F0);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTheme.radiusL),
+    return ScaleTap(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppTheme.radiusL),
         child: Ink(
           decoration: BoxDecoration(
             color: cardBg,
@@ -52,7 +54,7 @@ class CalculatorCard extends StatelessWidget {
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.all(13.0),
+            padding: const EdgeInsets.all(12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -63,7 +65,7 @@ class CalculatorCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(9),
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
@@ -73,13 +75,13 @@ class CalculatorCard extends StatelessWidget {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: iconColor.withValues(alpha: 0.25),
                           width: 1,
                         ),
                       ),
-                      child: Icon(icon, size: 24, color: iconColor),
+                      child: Icon(icon, size: 22, color: iconColor),
                     ),
                     if (onFavoriteToggle != null)
                       IconButton(
@@ -137,15 +139,15 @@ class CalculatorCard extends StatelessWidget {
                 // Title
                 Expanded(
                   child: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: Alignment.topLeft,
                     child: Text(
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 13.0,
                         fontWeight: FontWeight.w700,
-                        height: 1.25,
+                        height: 1.2,
                         color: titleColor,
                         letterSpacing: -0.1,
                       ),
@@ -168,6 +170,7 @@ class CalculatorCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

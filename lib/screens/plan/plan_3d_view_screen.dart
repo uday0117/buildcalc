@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/plan/plan_3d_models.dart';
 import '../../models/plan/plan_models.dart';
 import '../../models/plan/plan_unit.dart';
+import '../../services/analytics_service.dart';
 import '../../services/plan_3d_builder.dart';
 import '../../widgets/plan/material_selection_sheet.dart';
 import '../../widgets/plan/plan_3d_interactive_canvas.dart';
@@ -32,6 +33,7 @@ class _Plan3DViewScreenState extends State<Plan3DViewScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsService.logEvent('3d_preview_opened');
     _initScene();
   }
 
@@ -155,10 +157,10 @@ class _Plan3DViewScreenState extends State<Plan3DViewScreen> {
           children: [
             Row(
               children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 160),
+                Flexible(
                   child: Text(
                     plan.name,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 15,
@@ -189,6 +191,8 @@ class _Plan3DViewScreenState extends State<Plan3DViewScreen> {
             ),
             Text(
               '${plan.rooms.length} Rooms • ${plan.allOpenings.length} Doors/Windows',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ],

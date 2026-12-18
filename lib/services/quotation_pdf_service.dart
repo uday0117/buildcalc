@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/quotation.dart';
+import 'review_service.dart';
 
 class QuotationPdfService {
   static const PdfColor primaryNavy = PdfColor.fromInt(0xFF1E3A5F);
@@ -528,24 +529,27 @@ class QuotationPdfService {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Row(
-            children: [
-              pw.Text(
-                'Prepared with ',
-                style: const pw.TextStyle(fontSize: 8, color: darkSlate),
-              ),
-              pw.Text(
-                'BuildCalc',
-                style: const pw.TextStyle(
-                  fontSize: 8,
-                  color: accentOrange,
+          pw.UrlLink(
+            destination: ReviewService.playStoreUrl,
+            child: pw.Row(
+              children: [
+                pw.Text(
+                  'Prepared with ',
+                  style: const pw.TextStyle(fontSize: 8, color: darkSlate),
                 ),
-              ),
-              pw.Text(
-                ' — Free Civil & Construction App (Play Store & App Store)',
-                style: const pw.TextStyle(fontSize: 8, color: darkSlate),
-              ),
-            ],
+                pw.Text(
+                  'BuildCalc',
+                  style: const pw.TextStyle(
+                    fontSize: 8,
+                    color: accentOrange,
+                  ),
+                ),
+                pw.Text(
+                  ' — Free Civil & Construction App (Get it on Google Play)',
+                  style: const pw.TextStyle(fontSize: 8, color: darkSlate),
+                ),
+              ],
+            ),
           ),
           pw.Text(
             'Page ${context.pageNumber} of ${context.pagesCount}',
@@ -571,8 +575,9 @@ class QuotationPdfService {
     await Share.shareXFiles(
       [XFile(file.path, mimeType: 'application/pdf')],
       subject: 'Quotation #$sanitizedNumber - $projectName',
-      text: 'Hello $clientName,\n\nPlease find attached the official quotation for $projectName from $contractor.\n\nGenerated with BuildCalc — The Free Construction Calculator & 3D Plan App.',
+      text: 'Hello $clientName,\n\nPlease find attached the official quotation for $projectName from $contractor.\n\nGenerated with BuildCalc — The Free Construction Calculator & 3D Plan App:\n${ReviewService.playStoreUrl}',
     );
+    ReviewService.checkAndPromptReview(highValue: true);
   }
 
   /// Print or preview layout using Printing

@@ -7,12 +7,14 @@ import 'app_settings.dart';
 import 'firebase_options.dart';
 import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
+import 'services/analytics_service.dart';
 import 'services/app_settings_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  AnalyticsService.initializeCrashlytics();
   await AdService.initialize();
 
   final initialSettings = await AppSettingsService.loadSettings();
@@ -79,6 +81,7 @@ class _BuildCalcAppState extends State<BuildCalcApp> {
       ],
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
+      navigatorObservers: AnalyticsService.navigatorObservers,
       home: SplashScreen(
         settings: _settings,
         onSettingsChanged: _updateSettings,

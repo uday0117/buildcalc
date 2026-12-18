@@ -14,6 +14,10 @@ import '../screens/calculators/steel_calculator.dart';
 import '../screens/calculators/tile_calculator.dart';
 import '../screens/calculators/water_tank_calculator.dart';
 import '../screens/quotations/quotations_list_screen.dart';
+import '../screens/tools/formula_center_screen.dart';
+import '../screens/tools/material_prices_screen.dart';
+import '../screens/tools/site_report_screen.dart';
+import '../screens/tools/unit_converter_screen.dart';
 import '../screens/vastu/vastu_checker_screen.dart';
 
 class CalculatorCategory {
@@ -357,6 +361,56 @@ class CalculatorItem {
         'house plan',
       ],
       builder: (context) => const VastuCheckerScreen(),
+    ),
+    CalculatorItem(
+      id: 'unit_converter',
+      title: 'Unit Converter',
+      category: CalculatorCategory.structural,
+      description: 'Convert meters, feet, sq.ft, m³, CFT, liters, gallons & kg',
+      icon: Icons.swap_horiz_rounded,
+      iconColor: const Color(0xFF3B82F6),
+      keywords: [
+        'convert',
+        'converter',
+        'unit',
+        'feet',
+        'meter',
+        'sqft',
+        'cft',
+        'gallon',
+        'ton',
+      ],
+      builder: (context) => const UnitConverterScreen(),
+    ),
+    CalculatorItem(
+      id: 'material_prices',
+      title: 'Material Price Calculator',
+      category: CalculatorCategory.estimation,
+      description: 'Configure local market rates & compute total material cost',
+      icon: Icons.price_change_rounded,
+      iconColor: const Color(0xFF10B981),
+      keywords: ['price', 'rate', 'market', 'cost', 'cement', 'brick', 'steel'],
+      builder: (context) => const MaterialPricesScreen(),
+    ),
+    CalculatorItem(
+      id: 'formula_center',
+      title: 'Formula & Knowledge Center',
+      category: CalculatorCategory.structural,
+      description: 'Reference civil engineering formulas, mix ratios & assumptions',
+      icon: Icons.menu_book_rounded,
+      iconColor: const Color(0xFFFF8C00),
+      keywords: ['formula', 'guide', 'reference', 'ratio', 'm20', 'd2/162', '1.54'],
+      builder: (context) => const FormulaCenterScreen(),
+    ),
+    CalculatorItem(
+      id: 'site_report',
+      title: 'Daily Site Report',
+      category: CalculatorCategory.estimation,
+      description: 'Log daily weather, workforce, progress & share site reports',
+      icon: Icons.assignment_rounded,
+      iconColor: const Color(0xFF1E3A5F),
+      keywords: ['site', 'report', 'daily', 'log', 'progress', 'workers', 'weather'],
+      builder: (context) => const SiteReportScreen(),
     ),
   ];
 

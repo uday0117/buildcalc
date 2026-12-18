@@ -215,14 +215,20 @@ class _PlotSetupDialogState extends State<PlotSetupDialog> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Starting Layout',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                      const Expanded(
+                        child: Text(
+                          'Starting Layout',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      TextButton.icon(
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: TextButton.icon(
                         onPressed: () async {
                           final selected = await Navigator.push<FloorPlan>(
                             context,
@@ -255,6 +261,7 @@ class _PlotSetupDialogState extends State<PlotSetupDialog> {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
+                      ),
                       ),
                     ],
                   ),

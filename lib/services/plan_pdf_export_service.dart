@@ -10,6 +10,7 @@ import '../models/plan/material_estimation_models.dart';
 import '../models/plan/plan_models.dart';
 import '../models/plan/plan_unit.dart';
 import 'plan_image_export_service.dart';
+import 'review_service.dart';
 
 /// Professional PDF Generation Service for 2D Floor Plans and Material Quantity & Cost Reports.
 class PlanPdfExportService {
@@ -733,9 +734,12 @@ class PlanPdfExportService {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text(
-            'BuildCalc | Professional Civil & Architectural Solutions | Confidential',
-            style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600),
+          pw.UrlLink(
+            destination: ReviewService.playStoreUrl,
+            child: pw.Text(
+              'BuildCalc | Professional Civil & Architectural Solutions | Get it on Google Play',
+              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600),
+            ),
           ),
           pw.Text(
             'Page ${context.pageNumber} of ${context.pagesCount}',

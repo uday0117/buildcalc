@@ -1,71 +1,33 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:in_app_update/in_app_update.dart';
 
 class UpdateService {
-  static const String _latestVersion = '1.0.1';
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=com.uksolutions.buildcalc';
 
-  static Future<bool> hasUpdate() async {
-    try {
-      final info = await PackageInfo.fromPlatform();
-      return _compareVersions(info.version, _latestVersion) < 0;
-    } catch (_) {
-      return false;
-    }
-  }
-
+  /// Checks Google Play for an available app update and starts a flexible
+  /// in-app update on Android. Fails silently on non-Android platforms or
+  /// sideloaded/debug builds.
   static Future<void> checkForUpdate(BuildContext context) async {
-    final shouldUpdate = await hasUpdate();
-    if (!context.mounted || !shouldUpdate) return;
+    if (kIsWeb || !Platform.isAndroid) return;
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Update available'),
-        content: const Text(
-          'A newer version of BuildCalc is ready to install with improved features and fixes.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Later'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final url = Uri.parse(playStoreUrl);
-              if (await canLaunchUrl(url)) {
-                await launchUrl(url, mode: LaunchMode.externalApplication);
-              }
-              if (context.mounted) Navigator.of(context).pop();
-            },
-            child: const Text('Install update'),
-          ),
-        ],
-      ),
-    );
-  }
+    try {
+      final info = await InAppUpdate.checkForUpdate();
+      if (info.updateAvailability != UpdateAvailability.updateAvailable) {
+        return;
+      }
 
-  static int _compareVersions(String current, String latest) {
-    final currentParts = current.split('+').first.split('.');
-    final latestParts = latest.split('+').first.split('.');
-    final max = currentParts.length > latestParts.length
-        ? currentParts.length
-        : latestParts.length;
-
-    for (var i = 0; i < max; i++) {
-      final currentValue = i < currentParts.length
-          ? int.tryParse(currentParts[i]) ?? 0
-          : 0;
-      final latestValue = i < latestParts.length
-          ? int.tryParse(latestParts[i]) ?? 0
-          : 0;
-      if (currentValue < latestValue) return -1;
-      if (currentValue > latestValue) return 1;
+      if (info.flexibleUpdateAllowed) {
+        await InAppUpdate.startFlexibleUpdate();
+        await InAppUpdate.completeFlexibleUpdate();
+      } else if (info.immediateUpdateAllowed) {
+        await InAppUpdate.performImmediateUpdate();
+      }
+    } catch (_) {
+      // Sideloaded, debug, or offline builds cannot query Play Store updates.
     }
-
-    return 0;
   }
 }

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -9,76 +9,101 @@ class AdService {
   static const String prodInterstitialAdUnitId =
       'ca-app-pub-1451522103593938/4850651700';
 
-  // Official Google AdMob test ad unit IDs
-  static const String testAndroidBannerId =
-      'ca-app-pub-3940256099942544/6300978111';
-  static const String testIOSBannerId =
-      'ca-app-pub-3940256099942544/2934735716';
-  static const String testAndroidInterstitialId =
-      'ca-app-pub-3940256099942544/1033173712';
-  static const String testIOSInterstitialId =
-      'ca-app-pub-3940256099942544/4411468910';
-  static const String testAndroidRewardedId =
-      'ca-app-pub-3940256099942544/5224354917';
-  static const String testIOSRewardedId =
-      'ca-app-pub-3940256099942544/1712485313';
+  /// Only enable ads in release builds so no ads (including test ads) are shown while testing.
+  static bool get adsEnabled => kReleaseMode;
 
-  // Set to true only for local debug/development testing with Google test ads.
-  // In release builds (Play Store), this is strictly ignored and real ads are always served.
-  static bool useTestAds = false;
+  static String get bannerAdUnitId => prodBannerAdUnitId;
 
-  /// Returns true only in debug/profile mode when test ads are explicitly enabled.
-  /// Never returns true in release mode (Play Store builds).
-  static bool get isTestMode => !kReleaseMode && useTestAds;
+  static String get interstitialAdUnitId => prodInterstitialAdUnitId;
 
-  static String get bannerAdUnitId {
-    if (isTestMode) {
-      if (!kIsWeb && Platform.isIOS) {
-        return testIOSBannerId;
-      }
-      return testAndroidBannerId;
-    }
-    return prodBannerAdUnitId;
-  }
-
-  static String get interstitialAdUnitId {
-    if (isTestMode) {
-      if (!kIsWeb && Platform.isIOS) {
-        return testIOSInterstitialId;
-      }
-      return testAndroidInterstitialId;
-    }
-    return prodInterstitialAdUnitId;
-  }
-
-  static String? get rewardedAdUnitId {
-    if (isTestMode) {
-      if (!kIsWeb && Platform.isIOS) {
-        return testIOSRewardedId;
-      }
-      return testAndroidRewardedId;
-    }
-    return null; // No production rewarded ad unit ID configured
-  }
-
+  static bool _sdkInitialized = false;
   static InterstitialAd? _interstitialAd;
-  static RewardedAd? _rewardedAd;
   static DateTime? _lastInterstitialShownAt;
   static int _calculationCountSinceAd = 0;
 
+  /// Requests Google UMP consent if required and initializes MobileAds
+  /// only when consent permits ad requests. Never blocks offline startup.
   static Future<void> initialize() async {
-    await MobileAds.instance.initialize();
-    preloadInterstitial();
-    if (rewardedAdUnitId != null) {
-      preloadRewardedAd();
+    if (!adsEnabled) return;
+
+    try {
+      final completer = Completer<void>();
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () async {
+          try {
+            await ConsentForm.loadAndShowConsentFormIfRequired((formError) {
+              if (formError != null) {
+                debugPrint('UMP consent form error: ${formError.message}');
+              }
+            });
+          } catch (e) {
+            debugPrint('UMP loadAndShowConsentFormIfRequired error: $e');
+          } finally {
+            if (!completer.isCompleted) completer.complete();
+          }
+        },
+        (error) {
+          debugPrint('UMP consent info update failed: ${error.message}');
+          if (!completer.isCompleted) completer.complete();
+        },
+      );
+
+      // Do not block app startup if the device is offline
+      await completer.future.timeout(
+        const Duration(seconds: 4),
+        onTimeout: () {},
+      );
+
+      await _initializeMobileAdsIfAllowed();
+    } catch (e) {
+      debugPrint('AdService initialize error: $e');
     }
   }
 
-  static BannerAd createBannerAd({
+  static Future<void> _initializeMobileAdsIfAllowed() async {
+    if (!adsEnabled || _sdkInitialized) return;
+    final canRequest = await ConsentInformation.instance.canRequestAds();
+    if (!canRequest) return;
+
+    await MobileAds.instance.initialize();
+    _sdkInitialized = true;
+    preloadInterstitial();
+  }
+
+  /// Returns true when Google UMP requires a privacy options entry point in Settings
+  /// (e.g., for EEA/UK/Swiss users under GDPR).
+  static Future<bool> isPrivacyOptionsRequired() async {
+    if (!adsEnabled) return false;
+    try {
+      final status = await ConsentInformation.instance
+          .getPrivacyOptionsRequirementStatus();
+      return status == PrivacyOptionsRequirementStatus.required;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens the Google UMP Privacy Options form so users can update ad consent.
+  static Future<void> showPrivacyOptionsForm() async {
+    try {
+      await ConsentForm.showPrivacyOptionsForm((formError) {
+        if (formError != null) {
+          debugPrint('UMP privacy options error: ${formError.message}');
+        }
+      });
+      await _initializeMobileAdsIfAllowed();
+    } catch (e) {
+      debugPrint('showPrivacyOptionsForm error: $e');
+    }
+  }
+
+  static BannerAd? createBannerAd({
     bool collapsible = false,
     VoidCallback? onLoaded,
     void Function(LoadAdError error)? onFailed,
   }) {
+    if (!adsEnabled || !_sdkInitialized) return null;
     return BannerAd(
       adUnitId: bannerAdUnitId,
       size: AdSize.banner,
@@ -98,60 +123,8 @@ class AdService {
     );
   }
 
-  static void preloadRewardedAd() {
-    final adUnitId = rewardedAdUnitId;
-    if (adUnitId == null || _rewardedAd != null) return;
-
-    RewardedAd.load(
-      adUnitId: adUnitId,
-      request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          _rewardedAd = ad;
-          ad.fullScreenContentCallback = FullScreenContentCallback(
-            onAdDismissedFullScreenContent: (ad) {
-              ad.dispose();
-              _rewardedAd = null;
-              preloadRewardedAd();
-            },
-            onAdFailedToShowFullScreenContent: (ad, error) {
-              debugPrint('Rewarded ad failed to show: $error');
-              ad.dispose();
-              _rewardedAd = null;
-              preloadRewardedAd();
-            },
-          );
-        },
-        onAdFailedToLoad: (error) {
-          debugPrint('Rewarded ad failed to load: $error');
-          _rewardedAd = null;
-        },
-      ),
-    );
-  }
-
-  /// Shows a rewarded video ad if available and triggers onUserEarnedReward
-  static Future<bool> showRewardedAd({
-    required void Function(RewardItem reward) onUserEarnedReward,
-    VoidCallback? onDismissed,
-  }) async {
-    final ad = _rewardedAd;
-    if (ad == null) {
-      preloadRewardedAd();
-      return false;
-    }
-
-    await ad.show(
-      onUserEarnedReward: (_, reward) {
-        onUserEarnedReward(reward);
-      },
-    );
-    onDismissed?.call();
-    return true;
-  }
-
   static void preloadInterstitial() {
-    if (_interstitialAd != null) return;
+    if (!adsEnabled || !_sdkInitialized || _interstitialAd != null) return;
 
     InterstitialAd.load(
       adUnitId: interstitialAdUnitId,
@@ -199,7 +172,9 @@ class AdService {
   /// - At least 4 calculations completed
   /// - Minimum 4 minutes cooldown between full-screen ads
   /// - Ad is preloaded and ready
-  static Future<bool> maybeShowInterstitialOnExit({int minCalculations = 4}) async {
+  static Future<bool> maybeShowInterstitialOnExit({
+    int minCalculations = 4,
+  }) async {
     if (_calculationCountSinceAd < minCalculations) {
       return false;
     }
@@ -213,6 +188,7 @@ class AdService {
   /// Shows the interstitial ad respecting the cooldown period.
   /// Returns true if an ad was displayed.
   static Future<bool> maybeShowInterstitial({int cooldownMinutes = 4}) async {
+    if (!adsEnabled || !_sdkInitialized) return false;
     final now = DateTime.now();
     if (_lastInterstitialShownAt != null &&
         now.difference(_lastInterstitialShownAt!).inMinutes < cooldownMinutes) {

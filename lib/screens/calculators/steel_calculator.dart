@@ -7,6 +7,7 @@ import '../../services/review_service.dart';
 import '../../services/storage_service.dart';
 import '../../widgets/ad_banner.dart';
 import '../../widgets/calculator_header.dart';
+import '../../widgets/formula_info_card.dart';
 import '../../widgets/input_field.dart';
 import '../../widgets/result_card.dart';
 
@@ -199,6 +200,14 @@ class _SteelCalculatorState extends State<SteelCalculator> {
                     label: 'Weight per Bar',
                     value: '${_weightPerBar.toStringAsFixed(2)} kg',
                   ),
+                ],
+              ),
+              const FormulaInfoCard(
+                formula: 'Weight (kg) = (D² × L / 162) × Quantity',
+                assumptions: [
+                  'D is bar diameter in mm; L is bar length in meters.',
+                  'Derived from steel density of 7,850 kg/m³.',
+                  'Add 3–5% overlap/wastage for splicing and bends on site.',
                 ],
               ),
             ],

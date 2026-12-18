@@ -3,11 +3,16 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/project.dart';
+import '../services/review_service.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/ad_banner.dart';
+import '../widgets/empty_state.dart';
 
 class ProjectManagementScreen extends StatefulWidget {
-  const ProjectManagementScreen({super.key});
+  final bool embeddedInTab;
+
+  const ProjectManagementScreen({super.key, this.embeddedInTab = false});
 
   @override
   State<ProjectManagementScreen> createState() =>
@@ -144,53 +149,84 @@ class _ProjectManagementScreenState extends State<ProjectManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textPrimary = isDark ? AppColors.textLight : AppColors.textDark;
+    final textMuted = isDark
+        ? AppColors.textMutedLight
+        : AppColors.textMutedDark;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Project management')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createProject,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New project'),
-      ),
+      appBar: widget.embeddedInTab
+          ? AppBar(
+              automaticallyImplyLeading: false,
+              title: Text(
+                'Projects',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: textPrimary,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: FilledButton.icon(
+                    onPressed: _createProject,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('New'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      minimumSize: Size.zero,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : AppBar(title: const Text('Projects')),
+      floatingActionButton: widget.embeddedInTab
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _createProject,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('New project'),
+            ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _projects.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.folder_open_rounded,
-                      size: 72,
-                      color: Colors.grey[400],
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'No projects yet',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Create your first project and start tracking materials.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ),
+          ? EmptyStateView(
+              icon: Icons.folder_open_rounded,
+              title: 'No site projects yet',
+              message:
+                  'Create a project to track material requirements, budget utilization, site notes, and milestones.',
+              actionLabel: 'Create First Project',
+              actionIcon: Icons.add_rounded,
+              onAction: _createProject,
             )
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _projects.length,
-              itemBuilder: (context, index) {
-                final project = _projects[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  child: ListTile(
+          : RefreshIndicator(
+              onRefresh: _loadProjects,
+              color: AppColors.accent,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                itemCount: _projects.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final project = _projects[index];
+                  final spent = project.totalMaterialCost;
+                  final budget = project.budget;
+                  final ratio = budget > 0
+                      ? (spent / budget).clamp(0.0, 1.0)
+                      : 0.0;
+                  final isOver = project.budgetRemaining < 0;
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(16),
                     onTap: () async {
                       await Navigator.push(
                         context,
@@ -201,70 +237,132 @@ class _ProjectManagementScreenState extends State<ProjectManagementScreen> {
                       );
                       _loadProjects();
                     },
-                    contentPadding: const EdgeInsets.all(16),
-                    leading: Container(
-                      width: 52,
-                      height: 52,
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E3A5F).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(14),
+                        color: surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: borderColor),
                       ),
-                      child: const Icon(
-                        Icons.business_center_rounded,
-                        color: Color(0xFF1E3A5F),
-                      ),
-                    ),
-                    title: Text(
-                      project.name,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 6),
-                        Text(
-                          project.location.isEmpty
-                              ? 'No location set'
-                              : project.location,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${project.materials.length} materials • ${NumberFormat.currency(symbol: 'SAR ', decimalDigits: 0).format(project.totalMaterialCost)} total',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          NumberFormat.currency(
-                            symbol: 'SAR ',
-                            decimalDigits: 0,
-                          ).format(project.budget),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          project.statusLabel,
-                          style: TextStyle(
-                            color: project.budgetRemaining >= 0
-                                ? Colors.green
-                                : Colors.red,
-                            fontSize: 12,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.business_center_rounded,
+                                  color: isDark
+                                      ? AppColors.accentLight
+                                      : AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      project.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: textPrimary,
+                                      ),
+                                    ),
+                                    Text(
+                                      project.location.isEmpty
+                                          ? 'No location set'
+                                          : project.location,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      (isOver
+                                              ? AppColors.error
+                                              : AppColors.success)
+                                          .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  project.statusLabel,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: isOver
+                                        ? AppColors.error
+                                        : AppColors.success,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 14),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: ratio,
+                              minHeight: 6,
+                              backgroundColor: borderColor,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                isOver ? AppColors.error : AppColors.success,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '${project.materials.length} materials • ${NumberFormat.compact().format(spent)} spent',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: textMuted,
+                                ),
+                              ),
+                              Text(
+                                'Budget: ${NumberFormat.compact().format(budget)}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-      bottomNavigationBar: const SafeArea(
-        top: false,
-        child: AppBannerAd(),
-      ),
+      bottomNavigationBar: widget.embeddedInTab
+          ? null
+          : const SafeArea(top: false, child: AppBannerAd()),
     );
   }
 }
@@ -507,9 +605,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         (entry) =>
             '- ${DateFormat.yMMMd().add_jm().format(entry.timestamp)}: ${entry.title}',
       ),
+      '',
+      'Calculated with BuildCalc: ${ReviewService.playStoreUrl}',
     ].join('\n');
 
     await Share.share(text, subject: 'Project report: ${_project!.name}');
+    ReviewService.checkAndPromptReview(highValue: true);
   }
 
   @override
